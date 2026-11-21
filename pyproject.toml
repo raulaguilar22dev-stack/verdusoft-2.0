@@ -1,0 +1,26 @@
+[project]
+name = "verdusoft"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Raul Ricardo Aguilar", email = "raul.aguilar.22.dev@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "django>=5.2.19",
+]
+
+[project.scripts]
+verdusoft = "verdusoft:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.6",
+]

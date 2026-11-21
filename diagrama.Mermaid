@@ -1,0 +1,61 @@
+erDiagram
+    Category ||--o{ Product : classifies
+    Product ||--o{ SaleProduct : includes
+    Sale ||--o{ SaleProduct : contains
+    Product ||--o{ WasteRecord : generates
+
+    CreditCostumer ||--o{ OnCredit : has
+    Sale ||--o| OnCredit : registers
+
+    Category {
+        int id PK
+        string name
+    }
+
+    Product {
+        int id PK
+        int category_id FK
+        string name
+        int current_price
+        decimal stock_quantity
+        string unit_type
+    }
+
+    Sale {
+        int id PK
+        int total_price
+        datetime created_at
+        string payment_method
+    }
+
+    SaleProduct {
+        int sale_id PK, FK
+        int product_id PK, FK
+        decimal quantity
+        string unit_type
+        int unit_price
+    }
+
+    WasteRecord {
+        int id PK
+        int product_id FK
+        decimal quantity
+        string reason
+        datetime created_at
+    }
+
+    CreditCostumer {
+        int id PK
+        string name
+        int phone_number
+        string home_address
+    }
+
+    OnCredit {
+        int id PK
+        int costumer_id FK
+        int sale_id FK
+        string description
+        datetime created_at
+        boolean pay
+    }
