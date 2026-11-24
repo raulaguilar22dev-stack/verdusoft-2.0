@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+
+{% block title %}Inicio - Verdusoft{% endblock %}
+
+{% block content %}
+<h1>Panel de gestión</h1>
+
+<div class="cards">
+    <a class="card" href="{% url 'core:product_list' %}">
+        <h2>Productos</h2>
+        <p>Alta, edición y stock de productos.</p>
+    </a>
+    <a class="card" href="{% url 'core:sale_list' %}">
+        <h2>Ventas</h2>
+        <p>Registrar una venta y ver el historial.</p>
+    </a>
+    <a class="card" href="{% url 'core:waste_list' %}">
+        <h2>Mermas</h2>
+        <p>Registrar productos perdidos o vencidos.</p>
+    </a>
+    <a class="card" href="{% url 'core:customer_list' %}">
+        <h2>Clientes</h2>
+        <p>Datos de los clientes del negocio.</p>
+    </a>
+    <a class="card" href="{% url 'core:credit_list' %}">
+        <h2>Fiados</h2>
+        <p>Ventas a cuenta y su estado de pago.</p>
+    </a>
+</div>
+{% endblock %}

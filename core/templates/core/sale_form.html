@@ -1,0 +1,61 @@
+{% extends "core/base.html" %}
+
+{% block title %}{{ title }} - Verdusoft{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ title }}</h1>
+</div>
+
+<form method="post" class="form">
+    {% csrf_token %}
+    {{ form.as_p }}
+
+    <h2>Productos de la venta</h2>
+    {{ formset.management_form }}
+
+    {% if formset.non_form_errors %}
+        <div class="errors">{{ formset.non_form_errors }}</div>
+    {% endif %}
+
+    <table class="items">
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Precio unitario</th>
+                <th>Unidad</th>
+                <th>Quitar</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item_form in formset %}
+                <tr>
+                    <td>
+                        {{ item_form.product }}
+                        {{ item_form.product.errors }}
+                    </td>
+                    <td>
+                        {{ item_form.quantity }}
+                        {{ item_form.quantity.errors }}
+                    </td>
+                    <td>
+                        {{ item_form.unit_price }}
+                        {{ item_form.unit_price.errors }}
+                    </td>
+                    <td>
+                        {{ item_form.unit_type }}
+                        {{ item_form.unit_type.errors }}
+                    </td>
+                    <td>{{ item_form.DELETE }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="form-actions">
+        <button class="button" type="submit">Guardar venta</button>
+        <a class="button secondary" href="{% url 'core:sale_list' %}">Cancelar</a>
+    </div>
+</form>
+{% endblock %}

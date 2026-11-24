@@ -24,3 +24,7 @@ dev = [
     "pytest-django>=4.14.0",
     "ruff>=0.17.6",
 ]
+
+[tool.ruff.lint]
+# Django's Meta options are class attributes that ruff flags as mutable defaults.
+ignore = ["RUF012"]

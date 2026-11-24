@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}
+
+{% block title %}Ventas - Verdusoft{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Ventas</h1>
+    <a class="button" href="{% url 'core:sale_create' %}">Nueva venta</a>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Fecha</th>
+            <th>Forma de pago</th>
+            <th>Total</th>
+            <th>Fiado</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for sale in sales %}
+            <tr>
+                <td>{{ sale.pk }}</td>
+                <td>{{ sale.created_at|date:"d/m/Y H:i" }}</td>
+                <td>{{ sale.get_payment_method_display }}</td>
+                <td>${{ sale.total_price }}</td>
+                <td>
+                    {% if sale.is_credit %}
+                        {% with credit=sale.credit %}
+                            {{ credit.customer.name }}
+                            {% if credit.pay %} (pagado){% else %} (pendiente){% endif %}
+                        {% endwith %}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="5">No hay ventas registradas.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

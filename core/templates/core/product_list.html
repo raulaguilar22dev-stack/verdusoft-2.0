@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+
+{% block title %}Productos - Verdusoft{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Productos</h1>
+    <a class="button" href="{% url 'core:product_create' %}">Nuevo producto</a>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th>Precio de venta</th>
+            <th>Precio de costo</th>
+            <th>Stock</th>
+            <th>Unidad</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for product in products %}
+            <tr>
+                <td>{{ product.name }}</td>
+                <td>{{ product.category.name }}</td>
+                <td>${{ product.current_price }}</td>
+                <td>${{ product.cost_price }}</td>
+                <td>{{ product.stock_quantity }}</td>
+                <td>{{ product.get_unit_type_display }}</td>
+                <td><a href="{% url 'core:product_update' product.pk %}">Editar</a></td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="7">No hay productos cargados.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

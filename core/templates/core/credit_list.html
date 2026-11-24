@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+
+{% block title %}Fiados - Verdusoft{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Fiados</h1>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Cliente</th>
+            <th>Venta</th>
+            <th>Total</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for credit in credits %}
+            <tr>
+                <td>{{ credit.customer.name }}</td>
+                <td>#{{ credit.sale_id }}</td>
+                <td>${{ credit.sale.total_price }}</td>
+                <td>{{ credit.created_at|date:"d/m/Y H:i" }}</td>
+                <td>{% if credit.pay %}Pagado{% else %}Pendiente{% endif %}</td>
+                <td>
+                    {% if not credit.pay %}
+                        <form method="post" action="{% url 'core:credit_mark_paid' credit.pk %}">
+                            {% csrf_token %}
+                            <button class="button small" type="submit">Marcar pagado</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="6">No hay fiados registrados.</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
