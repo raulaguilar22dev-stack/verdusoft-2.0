@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load static %}
 
 {% block title %}{{ title }} - Verdusoft{% endblock %}
 
@@ -28,7 +29,7 @@
                 <th>Quitar</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="sale-items-body">
             {% for item_form in formset %}
                 <tr>
                     <td>
@@ -53,9 +54,29 @@
         </tbody>
     </table>
 
+    <template id="item-empty-form">
+        <tr>
+            <td>{{ formset.empty_form.product }}</td>
+            <td>{{ formset.empty_form.quantity }}</td>
+            <td>{{ formset.empty_form.unit_price }}</td>
+            <td>{{ formset.empty_form.unit_type }}</td>
+            <td>{{ formset.empty_form.DELETE }}</td>
+        </tr>
+    </template>
+
+    <p>
+        <button type="button" class="button secondary" id="add-item">
+            + Agregar producto
+        </button>
+    </p>
+
     <div class="form-actions">
         <button class="button" type="submit">Guardar venta</button>
         <a class="button secondary" href="{% url 'core:sale_list' %}">Cancelar</a>
     </div>
 </form>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'core/js/sale_form.js' %}" defer></script>
 {% endblock %}

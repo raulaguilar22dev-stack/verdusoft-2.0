@@ -11,6 +11,44 @@
     {% csrf_token %}
     {{ form.as_p }}
 
+    <h2>Ofertas</h2>
+    {{ offer_formset.management_form }}
+
+    {% if offer_formset.non_form_errors %}
+        <div class="errors">{{ offer_formset.non_form_errors }}</div>
+    {% endif %}
+
+    <table class="items">
+        <thead>
+            <tr>
+                <th>Cantidad</th>
+                <th>Precio</th>
+                <th>Activa</th>
+                <th>Quitar</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for offer_form in offer_formset %}
+                <tr>
+                    {% for hidden in offer_form.hidden_fields %}{{ hidden }}{% endfor %}
+                    <td>
+                        {{ offer_form.quantity }}
+                        {{ offer_form.quantity.errors }}
+                    </td>
+                    <td>
+                        {{ offer_form.price }}
+                        {{ offer_form.price.errors }}
+                    </td>
+                    <td>
+                        {{ offer_form.is_active }}
+                        {{ offer_form.is_active.errors }}
+                    </td>
+                    <td>{{ offer_form.DELETE }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
     <div class="form-actions">
         <button class="button" type="submit">Guardar</button>
         <a class="button secondary" href="{% url 'core:product_list' %}">Cancelar</a>

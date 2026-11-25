@@ -54,11 +54,70 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def active_offers(self):
+        return [offer for offer in self.offers.all() if offer.is_active]
+
+
+class ProductOffer(models.Model):
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="offers",
+        verbose_name="producto",
+    )
+    quantity = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name="cantidad",
+    )
+    price = models.PositiveIntegerField(verbose_name="precio de la oferta")
+    is_active = models.BooleanField(default=True, verbose_name="activa")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="fecha")
+
+    class Meta:
+        verbose_name = "oferta"
+        verbose_name_plural = "ofertas"
+        ordering = ["product", "quantity"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "quantity"],
+                name="unique_product_offer_quantity",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0),
+                name="product_offer_quantity_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(price__gt=0),
+                name="product_offer_price_positive",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.product} - {self.label}"
+
+    @property
+    def quantity_display(self):
+        text = f"{self.quantity:f}"
+        if "." in text:
+            return text.rstrip("0").rstrip(".")
+        return text
+
+    @property
+    def label(self):
+        quantity = self.quantity_display
+        if self.product.unit_type == Product.UnitType.KG:
+            quantity = f"{quantity} kg"
+        elif self.product.unit_type == Product.UnitType.LITER:
+            quantity = f"{quantity} L"
+        return f"{quantity} x ${self.price}"
+
 
 class Sale(models.Model):
     class PaymentMethod(models.TextChoices):
         CASH = "cash", "Efectivo"
-        CARD = "card", "Tarjeta"
+        TRANSFER = "transfer", "Transferencia"
         CREDIT = "credit", "Fiado"
 
     total_price = models.DecimalField(

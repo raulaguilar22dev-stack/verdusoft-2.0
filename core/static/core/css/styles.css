@@ -180,6 +180,19 @@ tbody tr:hover {
     font-size: 0.82rem;
 }
 
+.button.danger {
+    background: #dc2626;
+}
+
+.button.danger:hover {
+    background: #b91c1c;
+}
+
+.inline-form {
+    display: inline;
+    margin-left: 0.5rem;
+}
+
 .form {
     max-width: 720px;
     background: var(--surface);
@@ -261,4 +274,26 @@ tbody tr:hover {
     background: var(--success-bg);
     color: var(--success-text);
     border: 1px solid #86efac;
+}
+
+.message.error {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fca5a5;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    margin: 0 0.25rem 0.2rem 0;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1e40af;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.muted {
+    color: var(--muted);
 }

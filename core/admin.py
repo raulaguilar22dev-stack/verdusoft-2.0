@@ -5,6 +5,7 @@ from .models import (
     Customer,
     OnCredit,
     Product,
+    ProductOffer,
     Sale,
     SaleProduct,
     WasteRecord,
@@ -15,6 +16,11 @@ from .models import (
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ("id", "name")
     search_fields = ("name",)
+
+
+class ProductOfferInline(admin.TabularInline):
+    model = ProductOffer
+    extra = 0
 
 
 @admin.register(Product)
@@ -31,6 +37,15 @@ class ProductAdmin(admin.ModelAdmin):
     list_filter = ("category", "unit_type")
     search_fields = ("name",)
     autocomplete_fields = ("category",)
+    inlines = (ProductOfferInline,)
+
+
+@admin.register(ProductOffer)
+class ProductOfferAdmin(admin.ModelAdmin):
+    list_display = ("id", "product", "quantity", "price", "is_active")
+    list_filter = ("is_active", "product__category")
+    search_fields = ("product__name",)
+    autocomplete_fields = ("product",)
 
 
 @admin.register(Customer)

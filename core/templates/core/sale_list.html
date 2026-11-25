@@ -16,6 +16,7 @@
             <th>Forma de pago</th>
             <th>Total</th>
             <th>Fiado</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
@@ -35,10 +36,24 @@
                         -
                     {% endif %}
                 </td>
+                <td>
+                    {% if sale.is_credit and sale.credit.pay %}
+                        <span class="muted">—</span>
+                    {% else %}
+                        <a href="{% url 'core:sale_update' sale.pk %}">Editar</a>
+                        <form method="post"
+                              action="{% url 'core:sale_delete' sale.pk %}"
+                              class="inline-form"
+                              onsubmit="return confirm('¿Borrar la venta #{{ sale.pk }}? El stock vuelve al inventario.');">
+                            {% csrf_token %}
+                            <button type="submit" class="button small danger">Borrar</button>
+                        </form>
+                    {% endif %}
+                </td>
             </tr>
         {% empty %}
             <tr>
-                <td colspan="5">No hay ventas registradas.</td>
+                <td colspan="6">No hay ventas registradas.</td>
             </tr>
         {% endfor %}
     </tbody>

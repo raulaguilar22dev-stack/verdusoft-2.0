@@ -14,6 +14,7 @@
             <th>Nombre</th>
             <th>Categoría</th>
             <th>Precio de venta</th>
+            <th>Ofertas</th>
             <th>Precio de costo</th>
             <th>Stock</th>
             <th>Unidad</th>
@@ -26,6 +27,13 @@
                 <td>{{ product.name }}</td>
                 <td>{{ product.category.name }}</td>
                 <td>${{ product.current_price }}</td>
+                <td>
+                    {% for offer in product.active_offers %}
+                        <span class="badge">{{ offer.label }}</span>
+                    {% empty %}
+                        <span class="muted">—</span>
+                    {% endfor %}
+                </td>
                 <td>${{ product.cost_price }}</td>
                 <td>{{ product.stock_quantity }}</td>
                 <td>{{ product.get_unit_type_display }}</td>
@@ -33,7 +41,7 @@
             </tr>
         {% empty %}
             <tr>
-                <td colspan="7">No hay productos cargados.</td>
+                <td colspan="8">No hay productos cargados.</td>
             </tr>
         {% endfor %}
     </tbody>

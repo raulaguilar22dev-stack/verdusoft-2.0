@@ -1,9 +1,9 @@
 from decimal import Decimal
 
 from django import forms
-from django.forms import formset_factory
+from django.forms import formset_factory, inlineformset_factory
 
-from .models import Customer, Product, Sale, WasteRecord
+from .models import Customer, Product, ProductOffer, Sale, WasteRecord
 
 
 class ProductForm(forms.ModelForm):
@@ -25,6 +25,54 @@ class ProductForm(forms.ModelForm):
             "stock_quantity": "Stock",
             "unit_type": "Unidad",
         }
+
+
+class ProductOfferForm(forms.ModelForm):
+    class Meta:
+        model = ProductOffer
+        fields = ["quantity", "price", "is_active"]
+        labels = {
+            "quantity": "Cantidad",
+            "price": "Precio",
+            "is_active": "Activa",
+        }
+
+
+class BaseProductOfferFormSet(forms.BaseInlineFormSet):
+    def validate_unique(self):
+        # Django compara los datos entre formularios, pero el mensaje que
+        # muestra es poco claro y no ve las filas aún sin guardar. La
+        # unicidad entre filas se valida en clean().
+        pass
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+
+        seen = set()
+        for form in self.forms:
+            data = form.cleaned_data
+            if not data or data.get("DELETE"):
+                continue
+            quantity = data.get("quantity")
+            if quantity is None:
+                continue
+            if quantity in seen:
+                raise forms.ValidationError(
+                    "No podés cargar dos ofertas con la misma cantidad."
+                )
+            seen.add(quantity)
+
+
+ProductOfferFormSet = inlineformset_factory(
+    Product,
+    ProductOffer,
+    form=ProductOfferForm,
+    formset=BaseProductOfferFormSet,
+    extra=1,
+    can_delete=True,
+)
 
 
 class CustomerForm(forms.ModelForm):
@@ -121,6 +169,6 @@ class BaseSaleItemFormSet(forms.BaseFormSet):
 SaleItemFormSet = formset_factory(
     SaleItemForm,
     formset=BaseSaleItemFormSet,
-    extra=3,
+    extra=1,
     can_delete=True,
 )
