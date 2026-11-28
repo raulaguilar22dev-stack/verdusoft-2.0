@@ -14,12 +14,17 @@ from .forms import (
     WasteRecordForm,
 )
 from .models import Customer, OnCredit, Product, Sale, WasteRecord
+from .reports import weekly_sales_detail
 from .services import create_sale, delete_sale, register_waste, update_sale
 
 
 @staff_member_required
 def home(request):
-    return render(request, "core/home.html")
+    return render(
+        request,
+        "core/home.html",
+        {"weekly_sales": weekly_sales_detail()},
+    )
 
 
 @staff_member_required

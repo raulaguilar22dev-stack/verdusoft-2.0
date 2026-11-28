@@ -27,4 +27,74 @@
         <p>Ventas a cuenta y su estado de pago.</p>
     </a>
 </div>
+
+{% if weekly_sales.total_count %}
+    <h2>Resumen semanal</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Semana</th>
+                <th>Ventas</th>
+                <th>Facturación</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for week in weekly_sales.weeks %}
+                <tr>
+                    <td>
+                        {{ week.label }}
+                        {% if week.is_current %}<span class="badge">Actual</span>{% endif %}
+                    </td>
+                    <td>{{ week.count }}</td>
+                    <td>${{ week.revenue }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <th>Total</th>
+                <th>{{ weekly_sales.total_count }}</th>
+                <th>${{ weekly_sales.total_revenue }}</th>
+            </tr>
+        </tfoot>
+    </table>
+
+    <h2>Detalle diario</h2>
+    {% for week in weekly_sales.weeks %}
+        <section class="week-detail">
+            <h3>
+                {{ week.label }}
+                {% if week.is_current %}<span class="badge">Actual</span>{% endif %}
+                <span class="muted">— ${{ week.revenue }}</span>
+            </h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Día</th>
+                        <th>Facturación</th>
+                        <th>Productos vendidos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in week.days %}
+                        <tr>
+                            <td>{{ day.label }}</td>
+                            <td>${{ day.revenue }}</td>
+                            <td>
+                                {% for product in day.products %}
+                                    {{ product.name }} × {{ product.quantity_display }}{% if not forloop.last %}, {% endif %}
+                                {% empty %}
+                                    <span class="muted">—</span>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endfor %}
+{% else %}
+    <h2>Ventas</h2>
+    <p class="muted">Todavía no hay ventas registradas en las últimas 8 semanas.</p>
+{% endif %}
 {% endblock %}

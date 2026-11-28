@@ -101,7 +101,7 @@ class SaleForm(forms.ModelForm):
     customer = forms.ModelChoiceField(
         queryset=Customer.objects.all(),
         required=False,
-        label="Cliente (solo para fiado)",
+        label="Cliente",
         empty_label="---------",
     )
 
@@ -120,9 +120,15 @@ class SaleForm(forms.ModelForm):
                 "customer",
                 "Seleccioná un cliente para una venta fiada.",
             )
-
-        if payment_method and payment_method != Sale.PaymentMethod.CREDIT:
-            cleaned["customer"] = None
+        elif (
+            payment_method
+            and payment_method != Sale.PaymentMethod.CREDIT
+            and customer is not None
+        ):
+            self.add_error(
+                "customer",
+                "Para asignar un cliente, cambiá la forma de pago a Fiado.",
+            )
 
         return cleaned
 

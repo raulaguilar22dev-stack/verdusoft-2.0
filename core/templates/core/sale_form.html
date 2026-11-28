@@ -10,7 +10,21 @@
 
 <form method="post" class="form">
     {% csrf_token %}
-    {{ form.as_p }}
+    {{ form.non_field_errors }}
+
+    <p>
+        {{ form.payment_method.label_tag }}
+        {{ form.payment_method }}
+        {{ form.payment_method.errors }}
+    </p>
+
+    <div id="customer-field">
+        <p>
+            {{ form.customer.label_tag }}
+            {{ form.customer }}
+            {{ form.customer.errors }}
+        </p>
+    </div>
 
     <h2>Productos de la venta</h2>
     {{ formset.management_form }}

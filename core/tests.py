@@ -1,9 +1,11 @@
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from django.utils import timezone
 
 from .forms import ProductOfferFormSet
 from .models import (
@@ -16,6 +18,7 @@ from .models import (
     SaleProduct,
     WasteRecord,
 )
+from .reports import weekly_sales_detail
 from .services import create_sale, delete_sale, register_waste, update_sale
 
 
@@ -245,6 +248,88 @@ class SaleViewTests(TestCase):
 
         self.assertContains(response, 'id="add-item"')
         self.assertContains(response, "__prefix__")
+
+    def test_sale_form_renders_customer_field_wrapper(self):
+        response = self.client.get("/ventas/nueva/")
+
+        self.assertContains(response, 'id="customer-field"')
+        self.assertContains(response, 'id="id_customer"')
+
+    def test_sale_create_view_saves_credit_with_customer(self):
+        customer = Customer.objects.create(
+            name="Ana",
+            phone_number=555,
+            home_address="Calle 2",
+        )
+        data = {
+            "payment_method": Sale.PaymentMethod.CREDIT,
+            "customer": customer.pk,
+            "items-TOTAL_FORMS": "1",
+            "items-INITIAL_FORMS": "0",
+            "items-MIN_NUM_FORMS": "0",
+            "items-MAX_NUM_FORMS": "1000",
+            "items-0-product": self.product.pk,
+            "items-0-quantity": "1",
+            "items-0-unit_price": "",
+            "items-0-unit_type": Product.UnitType.UNIT,
+        }
+
+        response = self.client.post("/ventas/nueva/", data)
+
+        self.assertRedirects(response, "/ventas/")
+        credit = OnCredit.objects.get()
+        self.assertEqual(credit.customer, customer)
+        self.assertEqual(credit.sale.payment_method, Sale.PaymentMethod.CREDIT)
+
+    def test_sale_create_view_rejects_customer_without_credit(self):
+        customer = Customer.objects.create(
+            name="Ana",
+            phone_number=555,
+            home_address="Calle 2",
+        )
+        data = {
+            "payment_method": Sale.PaymentMethod.CASH,
+            "customer": customer.pk,
+            "items-TOTAL_FORMS": "1",
+            "items-INITIAL_FORMS": "0",
+            "items-MIN_NUM_FORMS": "0",
+            "items-MAX_NUM_FORMS": "1000",
+            "items-0-product": self.product.pk,
+            "items-0-quantity": "1",
+            "items-0-unit_price": "",
+            "items-0-unit_type": Product.UnitType.UNIT,
+        }
+
+        response = self.client.post("/ventas/nueva/", data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Sale.objects.count(), 1)
+        self.assertFalse(OnCredit.objects.exists())
+        self.assertIn("customer", response.context["form"].errors)
+
+    def test_sale_update_view_prefills_customer_for_credit_sale(self):
+        customer = Customer.objects.create(
+            name="Ana",
+            phone_number=555,
+            home_address="Calle 2",
+        )
+        credit_sale = create_sale(
+            payment_method=Sale.PaymentMethod.CREDIT,
+            items=[{"product": self.product, "quantity": Decimal("1.00")}],
+            customer=customer,
+        )
+
+        response = self.client.get(f"/ventas/{credit_sale.pk}/editar/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["form"].initial["customer"],
+            customer.pk,
+        )
+        self.assertContains(
+            response,
+            f'<option value="{customer.pk}" selected>',
+        )
 
     def test_sale_update_view_prefills_existing_items(self):
         response = self.client.get(f"/ventas/{self.sale.pk}/editar/")
@@ -597,3 +682,127 @@ class ProductOfferTests(TestCase):
             product.offers.get(quantity=Decimal("2.00")).price,
             2500,
         )
+
+
+class DashboardReportTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Almacén")
+        self.product = Product.objects.create(
+            category=self.category,
+            name="Arroz",
+            current_price=1000,
+            cost_price=700,
+            stock_quantity=Decimal("100.00"),
+        )
+        self.other_product = Product.objects.create(
+            category=self.category,
+            name="Papa",
+            current_price=500,
+            cost_price=300,
+            stock_quantity=Decimal("100.00"),
+            unit_type=Product.UnitType.KG,
+        )
+        user = get_user_model().objects.create_user(
+            username="staff",
+            password="secret",
+            is_staff=True,
+        )
+        self.client.force_login(user)
+
+    def _at(self, day, hour=12):
+        return timezone.make_aware(
+            datetime.combine(day, time(hour, 0)),
+            timezone.get_current_timezone(),
+        )
+
+    def _create_sale_at(self, when, items):
+        sale = create_sale(
+            payment_method=Sale.PaymentMethod.CASH,
+            items=items,
+        )
+        Sale.objects.filter(pk=sale.pk).update(created_at=when)
+        return sale
+
+    def test_weekly_detail_groups_sales_by_day(self):
+        today = timezone.localdate()
+        week_start = today - timedelta(days=today.weekday())
+        self._create_sale_at(
+            self._at(week_start),
+            [{"product": self.product, "quantity": Decimal("2.00")}],
+        )
+        self._create_sale_at(
+            self._at(week_start + timedelta(days=1)),
+            [{"product": self.product, "quantity": Decimal("1.00")}],
+        )
+
+        report = weekly_sales_detail(weeks=1, today=today)
+        week = report["weeks"][0]
+
+        self.assertEqual(week["count"], 2)
+        self.assertEqual(week["revenue"], Decimal("3000.00"))
+        self.assertEqual(week["days"][0]["revenue"], Decimal("2000.00"))
+        self.assertEqual(week["days"][1]["revenue"], Decimal("1000.00"))
+        self.assertEqual(week["days"][2]["revenue"], Decimal("0.00"))
+
+    def test_weekly_detail_aggregates_product_quantities(self):
+        today = timezone.localdate()
+        week_start = today - timedelta(days=today.weekday())
+        self._create_sale_at(
+            self._at(week_start),
+            [
+                {"product": self.product, "quantity": Decimal("2.00")},
+                {"product": self.other_product, "quantity": Decimal("1.50")},
+            ],
+        )
+        self._create_sale_at(
+            self._at(week_start, hour=18),
+            [{"product": self.product, "quantity": Decimal("3.00")}],
+        )
+
+        report = weekly_sales_detail(weeks=1, today=today)
+        products = report["weeks"][0]["days"][0]["products"]
+
+        self.assertEqual(
+            products,
+            [
+                {"name": "Arroz", "quantity_display": "5"},
+                {"name": "Papa", "quantity_display": "1.5 kg"},
+            ],
+        )
+
+    def test_weekly_detail_includes_empty_days_and_weeks(self):
+        today = timezone.localdate()
+
+        report = weekly_sales_detail(weeks=2, today=today)
+
+        self.assertEqual(len(report["weeks"]), 2)
+        self.assertEqual(len(report["weeks"][0]["days"]), 7)
+        self.assertEqual(report["total_count"], 0)
+        self.assertEqual(report["total_revenue"], Decimal("0.00"))
+        self.assertTrue(
+            all(
+                day["revenue"] == Decimal("0.00")
+                for week in report["weeks"]
+                for day in week["days"]
+            )
+        )
+
+    def test_home_view_shows_summary_and_detail(self):
+        today = timezone.localdate()
+        week_start = today - timedelta(days=today.weekday())
+        self._create_sale_at(
+            self._at(week_start),
+            [{"product": self.product, "quantity": Decimal("2.00")}],
+        )
+
+        response = self.client.get("/")
+
+        self.assertContains(response, "Resumen semanal")
+        self.assertContains(response, "Detalle diario")
+        self.assertContains(response, "Arroz × 2")
+        self.assertContains(response, "$2000,00")
+
+    def test_home_view_shows_empty_message_without_sales(self):
+        response = self.client.get("/")
+
+        self.assertContains(response, "Todavía no hay ventas registradas")

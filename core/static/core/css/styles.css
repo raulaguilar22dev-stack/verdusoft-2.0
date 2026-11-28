@@ -14,6 +14,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 body {
     margin: 0;
     background: var(--bg);
@@ -296,4 +300,13 @@ tbody tr:hover {
 
 .muted {
     color: var(--muted);
+}
+
+.week-detail {
+    margin-bottom: 2rem;
+}
+
+.week-detail h3 {
+    font-size: 1rem;
+    margin: 1.25rem 0 0.5rem;
 }
